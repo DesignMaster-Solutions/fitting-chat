@@ -4,6 +4,8 @@
 
 Built for [HackTheFashion Global'26](https://hackthefashion-global-26.devpost.com/) on the [Clothsy AI try-on API](https://clothsyai.fabricvton.com/docs/api). Track: E-Commerce Integration. New project, started 15 Dec 2026, inside the submission period.
 
+![Shopper photo and the AI try-on returned in the chat](demo/before-after.jpg)
+
 ## Why chat, not a store plugin
 
 Clothsy already ships a Shopify app and a WooCommerce plugin: if the shop has a product page, the try-on button goes there. A large share of small fashion sellers in Brazil and India never had a product page. The catalog is a set of photos, the checkout is a conversation, and payment is a Pix or UPI transfer. Fitting Chat takes the try-on to that conversation.
@@ -21,8 +23,8 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 ## Status
 
 - [x] Chat flow with consent gate, catalog menu, try-on call and failure path: `src/flow.js`, 5 tests in `test/flow.test.js` (`npm test`).
-- [ ] Clothsy API key (requested through the hackathon form).
-- [ ] First real try-on with consented photos, recorded with latency and success rate.
+- [x] Clothsy API key (account created 15 Dec 2026, server-side only).
+- [x] First real try-ons through the same `handle()` the chat uses: **3/3 succeeded, 17.3 to 19.0 s each** from the shopper picking a number to the photo coming back (`node scripts/measure.mjs`, rows in `demo/measurements.jsonl`). Before and after: `demo/before-after.jpg`.
 - [ ] Web chat simulator for judges (same `handle()`, no phone needed).
 - [ ] WhatsApp webhook adapter.
 - [ ] Owner panel: catalog upload and try-on to order log.
@@ -36,7 +38,7 @@ npm test
 
 ## People's images
 
-Only adults who said YES in the chat. The demo uses photos of team members who consented in writing; no minors, no public figures.
+Only adults who said YES in the chat. The demo shopper in `demo/img/person.png` is a fictional, AI-generated adult, not a real person; the dress is an AI-generated product photo. No minors, no public figures.
 
 ## License
 
