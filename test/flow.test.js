@@ -82,3 +82,13 @@ test('unknown item number re-sends the menu', async () => {
   const out = await shop.handle('+5511', { type: 'text', text: '9' });
   assert.match(out.text, /2\. Linen midi dress/);
 });
+
+test('catalog item uploaded to Clothsy is sent by imageId, not url', async () => {
+  const api = fakeClothsy();
+  const shop = createShop({ catalog: [{ sku: 'D3', title: 'Linen midi dress', imageId: 'img_g' }], clothsy: api });
+  await shop.handle('+5513', { type: 'text', text: 'YES' });
+  await shop.handle('+5513', photo);
+  await shop.handle('+5513', { type: 'text', text: '1' });
+  const run = api.calls.find(([k]) => k === 'run')[1];
+  assert.deepEqual(run.garment, { imageId: 'img_g' });
+});

@@ -4,6 +4,13 @@
   "description": "Virtual try-on inside the WhatsApp chat of small fashion shops, powered by the Clothsy AI try-on API.",
   "type": "module",
   "license": "MIT",
-  "scripts": { "test": "node --test test/" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "clothsy-ai": "^0.1.1"
+  }
 }

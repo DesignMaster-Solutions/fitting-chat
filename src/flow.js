@@ -38,7 +38,7 @@ export function createShop({ catalog, clothsy }) {
     try {
       const tryon = await clothsy.tryons.run({
         person: { imageId: s.imageId },
-        garment: { url: item.imageUrl },
+        garment: item.imageId ? { imageId: item.imageId } : { url: item.imageUrl },
         title: item.title,
         consent: true,
       });
