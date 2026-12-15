@@ -1,0 +1,43 @@
+# Fitting Chat
+
+**A boutique owner who sells through WhatsApp gets the same question all day: "will this look good on me?", and all she can do is describe it.** Fitting Chat lets the shopper send a selfie in that same chat, pick a piece by number, and get back a photo of herself wearing it before she asks for the price.
+
+Built for [HackTheFashion Global'26](https://hackthefashion-global-26.devpost.com/) on the [Clothsy AI try-on API](https://clothsyai.fabricvton.com/docs/api). Track: E-Commerce Integration. New project, started 15 Dec 2026, inside the submission period.
+
+## Why chat, not a store plugin
+
+Clothsy already ships a Shopify app and a WooCommerce plugin: if the shop has a product page, the try-on button goes there. A large share of small fashion sellers in Brazil and India never had a product page. The catalog is a set of photos, the checkout is a conversation, and payment is a Pix or UPI transfer. Fitting Chat takes the try-on to that conversation.
+
+## How it works
+
+1. The shopper writes to the shop's number.
+2. Before any photo is accepted, the bot asks for a YES: she is 18 or older and agrees that her photo is processed by an AI try-on service. A photo sent before that YES is dropped, never uploaded.
+3. She sends a full-body photo. The server uploads it with `images.upload` and replies with the numbered catalog.
+4. She replies with a number. The server calls `tryons.run` with the photo id, the garment URL, the **product title** (the docs say the title improves placement) and `consent: true`.
+5. The result comes back in the chat, labelled as an AI-generated preview. A failed try-on is told to the shopper (Clothsy refunds the credit) and logged for the owner. It is never swallowed.
+
+The API key lives only on the server. Neither the chat client nor this repo ever sees it.
+
+## Status
+
+- [x] Chat flow with consent gate, catalog menu, try-on call and failure path: `src/flow.js`, 5 tests in `test/flow.test.js` (`npm test`).
+- [ ] Clothsy API key (requested through the hackathon form).
+- [ ] First real try-on with consented photos, recorded with latency and success rate.
+- [ ] Web chat simulator for judges (same `handle()`, no phone needed).
+- [ ] WhatsApp webhook adapter.
+- [ ] Owner panel: catalog upload and try-on to order log.
+- [ ] Demo video (1-3 min).
+
+## Run
+
+```sh
+npm test
+```
+
+## People's images
+
+Only adults who said YES in the chat. The demo uses photos of team members who consented in writing; no minors, no public figures.
+
+## License
+
+MIT
