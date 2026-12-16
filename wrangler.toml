@@ -3,11 +3,11 @@ main = "src/worker.js"
 compatibility_date = "2026-10-01"
 account_id = "1ed921eb42c9296a7db12104be5455c9" # DesignMaster (designmaster.workers.dev)
 
-# public/ is served as static files; only /api/* reaches the Worker. Secret: CLOTHSY_API_KEY.
+# public/ is served as static files; only /api/* and /whatsapp reach the Worker. Secrets: CLOTHSY_API_KEY (+ WA_TOKEN, WA_APP_SECRET, WA_VERIFY_TOKEN to turn on WhatsApp).
 [assets]
 directory = "public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/whatsapp"]
 
 [vars]
 MAX_TRYONS = "15"

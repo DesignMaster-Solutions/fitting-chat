@@ -10,10 +10,15 @@ export async function reply(shop, budget, body) {
     ? { type: 'image', bytes: Uint8Array.from(atob(String(body.image)), (c) => c.charCodeAt(0)), contentType: body.contentType === 'image/png' ? 'image/png' : 'image/jpeg' }
     : { type: 'text', text: String(body.text ?? '').slice(0, 500) };
 
+  return [200, await run(shop, budget, `web:${shopper}`, msg)];
+}
+
+// Budget gate shared by the web demo and the WhatsApp webhook.
+export async function run(shop, budget, shopper, msg) {
   // shortcut: any numeric reply counts against the budget (even without a photo yet); fine for a judge demo.
   if (msg.type === 'text' && /^\s*\d+\s*$/.test(msg.text)) {
-    if (budget.spent >= budget.max) return [200, { text: 'This public demo budget of try-ons is used up. The recorded results are in the README and the video.' }];
+    if (budget.spent >= budget.max) return { text: 'This public demo budget of try-ons is used up. The recorded results are in the README and the video.' };
     budget.spent++;
   }
-  return [200, await shop.handle(`web:${shopper}`, msg)];
+  return shop.handle(shopper, msg);
 }
