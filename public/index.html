@@ -34,6 +34,7 @@
   <div id="log" role="log" aria-live="polite"></div>
   <form id="f">
     <label class="pick">Photo<input id="file" type="file" accept="image/jpeg,image/png" aria-label="Send a photo"></label>
+    <button type="button" id="sample" class="pick" title="Send our AI-generated demo shopper instead of your own photo">Sample</button>
     <input id="t" type="text" placeholder="Type a message" autocomplete="off" aria-label="Message">
     <button>Send</button>
   </form>
@@ -74,6 +75,12 @@
     rd.onload = () => send({ image: rd.result.split(',')[1], contentType: file.type }, { img: rd.result });
     rd.readAsDataURL(file);
     e.target.value = '';
+  };
+  document.getElementById('sample').onclick = async () => {
+    const b = await (await fetch('/img/sample-shopper.jpg')).blob();
+    const rd = new FileReader();
+    rd.onload = () => send({ image: rd.result.split(',')[1], contentType: 'image/jpeg' }, { img: rd.result });
+    rd.readAsDataURL(b);
   };
   add('shop', 'Hi! Say hi to start. This is the same bot the shop runs on WhatsApp.');
 }
