@@ -29,7 +29,7 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 - [x] Public demo for judges: **https://fitting-chat.designmaster.workers.dev** (Cloudflare Worker + one Durable Object that keeps chat sessions and a stored try-on budget, `MAX_TRYONS=15`; key as a Worker secret). Tap **Sample** to send the AI-generated demo shopper instead of your own photo. `src/worker.js`, 2 tests in `test/worker.test.js`.
 - [ ] WhatsApp webhook adapter.
 - [ ] Owner panel: catalog upload and try-on to order log.
-- [ ] Demo video (1-3 min).
+- [x] Demo video (1:42): **https://youtu.be/p68xGxmWPeY**. The before/after opens the video; the middle is a real run recorded on 16 Dec 2026 on a Redmi phone against the public demo (consent, Sample photo, pick 1, Clothsy try-on back in about 23 s). Source: `video/demo.json` + `video/raw.mp4`.
 
 ## Run
 

@@ -1,0 +1,5 @@
+file '/Users/alandebortolo/Dev/.backups/impressora/fitting-chat/video/s0.mp4'
+file '/Users/alandebortolo/Dev/.backups/impressora/fitting-chat/video/s1.mp4'
+file '/Users/alandebortolo/Dev/.backups/impressora/fitting-chat/video/s2.mp4'
+file '/Users/alandebortolo/Dev/.backups/impressora/fitting-chat/video/s3.mp4'
+file '/Users/alandebortolo/Dev/.backups/impressora/fitting-chat/video/s4.mp4'

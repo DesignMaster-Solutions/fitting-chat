@@ -4,3 +4,6 @@ node_modules/
 demo/img/*.log
 *.bak
 .wrangler/
+video/raw.mp4.frames/
+video/fitting-chat-demo.mp4
+video/phone.mp4

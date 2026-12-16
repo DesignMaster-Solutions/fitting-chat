@@ -1,0 +1,89 @@
+{
+ "brand": "Fitting Chat · Design Master Solutions LLC · HackTheFashion Global'26 · Clothsy AI try-on",
+ "voice": "alan",
+ "lang": "en",
+ "bg": "#2a1a12",
+ "accent": "#b5532a",
+ "out": "fitting-chat-demo.mp4",
+ "scenes": [
+  {
+   "title": "\"Will this look good on me?\"",
+   "lines": [
+    "A boutique that sells",
+    "through WhatsApp gets",
+    "this question all day.",
+    "",
+    "Fitting Chat: send a photo,",
+    "pick a piece by number,",
+    "see yourself wearing it."
+   ],
+   "shots": [
+    "../demo/before-after.jpg"
+   ],
+   "say": "A boutique that sells through WhatsApp gets one question all day: will this look good on me? With Fitting Chat, the shopper sends a photo in the chat, picks a piece by number, and gets back a photo of herself wearing it."
+  },
+  {
+   "title": "Live on a phone, real try-on",
+   "lines": [
+    "Recorded on 16 Dec 2026 on a Redmi phone,",
+    "on the public demo judges can open.",
+    "",
+    "1. Consent first: 18+ and AI processing.",
+    "2. Full-body photo (Sample = AI-generated",
+    "   demo shopper, no selfie needed).",
+    "3. Numbered catalog, she picks 1.",
+    "4. Clothsy try-on back in the same chat,",
+    "   labelled as an AI preview."
+   ],
+   "clip": "phone.mp4",
+   "clip_from": 0,
+   "clip_to": 57.5,
+   "clip_y": 150,
+   "say": "Here it is live on a phone, on the public demo. She says hi. Before any photo is accepted, the bot asks for a yes: she is eighteen or older and agrees to AI processing. She sends a full-body photo, the bot answers with the numbered catalog, she picks number one, and about twenty seconds later the Clothsy try-on comes back in the same chat, labelled as an AI preview.",
+   "clip_x": 1300
+  },
+  {
+   "title": "Why chat, not a store plugin",
+   "lines": [
+    "Clothsy already has a Shopify app and a WooCommerce plugin.",
+    "Many small fashion sellers in Brazil and India never had a product page:",
+    "the catalog is a set of photos, checkout is a conversation,",
+    "payment is a Pix or UPI transfer.",
+    "",
+    "Fitting Chat takes the try-on to that conversation.",
+    "The API key stays on the server; a photo sent before YES is dropped."
+   ],
+   "say": "Why a chat? Clothsy already has a Shopify app and a WooCommerce plugin. But many small fashion sellers never had a product page. Their catalog is a set of photos and the checkout is a conversation. Fitting Chat takes the try-on to that conversation, with the key kept on the server and no photo uploaded before consent."
+  },
+  {
+   "title": "Measured, and tested",
+   "lines": [
+    "Real Clothsy try-ons through the same handler the chat uses:",
+    "3 of 3 succeeded, 17.3 to 19.0 s from pick to photo.",
+    "Live phone run above: about 23 s."
+   ],
+   "mono_cmd": "npm test",
+   "mono_cwd": "..",
+   "mono_grep": [
+    "✔",
+    "✖",
+    "ℹ pass",
+    "ℹ fail"
+   ],
+   "say": "We measured it on real try-ons through the same handler the chat uses: three out of three succeeded, seventeen to nineteen seconds from the pick to the photo. Eleven tests cover the consent gate, the failure path, and the try-on budget that caps paid calls."
+  },
+  {
+   "title": "Try it yourself",
+   "lines": [
+    "fitting-chat.designmaster.workers.dev",
+    "Tap Sample, reply YES, then 1.",
+    "",
+    "github.com/DesignMaster-Solutions/fitting-chat",
+    "",
+    "Next: WhatsApp webhook adapter and an owner panel",
+    "for catalog upload and try-on to order log."
+   ],
+   "say": "Try it yourself at fitting chat dot designmaster dot workers dot dev. Tap Sample, reply yes, then one. The code is on GitHub. Next comes the WhatsApp webhook adapter and an owner panel. Thanks for watching."
+  }
+ ]
+}
