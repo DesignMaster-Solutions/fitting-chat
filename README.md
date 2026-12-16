@@ -25,7 +25,7 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 - [x] Chat flow with consent gate, catalog menu, try-on call and failure path: `src/flow.js`, 5 tests in `test/flow.test.js` (`npm test`).
 - [x] Clothsy API key (account created 15 Dec 2026, server-side only).
 - [x] First real try-ons through the same `handle()` the chat uses: **3/3 succeeded, 17.3 to 19.0 s each** from the shopper picking a number to the photo coming back (`node scripts/measure.mjs`, rows in `demo/measurements.jsonl`). Before and after: `demo/before-after.jpg`.
-- [ ] Web chat simulator for judges (same `handle()`, no phone needed).
+- [x] Web chat simulator for judges: `src/server.js` + `public/index.html`, same `handle()`, no phone needed. The key stays on the server and a try-on budget (`MAX_TRYONS`) caps paid calls; 3 tests in `test/server.test.js`. Run end to end on 15 Dec 2026 from a browser on another machine: consent, photo, pick, try-on back in the chat (`demo/simulator.png`).
 - [ ] WhatsApp webhook adapter.
 - [ ] Owner panel: catalog upload and try-on to order log.
 - [ ] Demo video (1-3 min).
@@ -33,7 +33,8 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 ## Run
 
 ```sh
-npm test
+npm test                                              # 9 tests, no API key needed
+CLOTHSY_API_KEY=... MAX_TRYONS=5 node src/server.js   # web chat simulator on :8080
 ```
 
 ## People's images
