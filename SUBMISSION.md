@@ -1,5 +1,7 @@
 # Devpost submission: Fitting Chat (HackTheFashion Global'26)
 
+SUBMITTED 17 Dec 2026: https://devpost.com/software/fitting-chat (editable until 31 Dec 2026 23:45 UTC).
+
 Field by field, ready to paste. Rules: https://hackthefashion-global-26.devpost.com/rules
 Required materials (rules, "Required materials"): repo URL, text description, screenshots, a 1 to 3 minute public video, testing access. Each one is mapped below.
 
