@@ -42,13 +42,13 @@ export function createShop({ catalog, clothsy }) {
         title: item.title,
         consent: true,
       });
-      log.push({ shopper, sku: item.sku, status: 'success' });
+      log.push({ shopper, sku: item.sku, title: item.title, status: 'success', at: Date.now() });
       return {
         imageUrl: tryon.resultUrl,
         text: `Here you are in the ${item.title} (AI-generated preview). Reply with another number to try more, or ask for your size.`,
       };
     } catch (err) {
-      log.push({ shopper, sku: item.sku, status: 'failed', code: err.code ?? 'unknown' });
+      log.push({ shopper, sku: item.sku, title: item.title, status: 'failed', code: err.code ?? 'unknown', at: Date.now() });
       return { text: "That try-on didn't work this time (no credit was used). Reply with the number again or pick another piece." };
     }
   }

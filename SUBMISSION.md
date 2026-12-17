@@ -46,13 +46,13 @@ One `handle()` function runs the whole conversation, and three front doors call 
 
 ### Accomplishments that we're proud of
 - 3 of 3 real Clothsy try-ons succeeded, 17.3 to 19.0 s from picking a number to the photo coming back (`node scripts/measure.mjs`, rows in `demo/measurements.jsonl`). A run recorded on a real phone against the public demo came back in about 23 s.
-- 17 automated tests, no API key needed; the WhatsApp signature check and the dedupe were each seen failing when removed.
+- 19 automated tests, no API key needed; the WhatsApp signature check and the dedupe were each seen failing when removed.
 
 ### What we learned
 The try-on is the easy part to show and the hard part to place: the chat has to carry consent, a catalog without product pages, a 20 s wait and a failure the shopper can understand, or the result never reaches her.
 
 ### What's next for Fitting Chat
-An owner panel: upload the catalog photos and see which try-ons turned into orders.
+The owner view already shows the most tried pieces and the shoppers to follow up (https://fitting-chat.designmaster.workers.dev/owner.html). Next: upload the catalog photos there and mark which try-ons turned into orders.
 
 ### New project
 Started on 15 Dec 2026, inside the submission period (first commit in the repo history).

@@ -24,6 +24,7 @@ export class Demo {
       });
     }
     // the budget is stored, so an evicted object does not hand out a fresh set of paid try-ons
+    if (new URL(req.url).pathname === '/owner') return json(200, ownerView((await this.ctx.storage.get('log')) ?? []));
     const budget = { spent: (await this.ctx.storage.get('spent')) ?? 0, max: Number(this.env.MAX_TRYONS ?? 15) };
     let body;
     try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
@@ -31,10 +32,17 @@ export class Demo {
     try {
       const [code, out] = await reply(this.shop, budget, body);
       await this.ctx.storage.put('spent', budget.spent);
+      await this.saveLog();
       return json(code, out);
     } catch {
       return json(400, { error: 'request failed' });
     }
+  }
+
+  // the shop keeps try-ons in memory; move them to storage so the owner view survives eviction
+  async saveLog() {
+    const fresh = this.shop.log?.splice(0) ?? [];
+    if (fresh.length) await this.ctx.storage.put('log', [...((await this.ctx.storage.get('log')) ?? []), ...fresh].slice(-200));
   }
 
   async whatsapp(messages, budget) {
@@ -50,6 +58,7 @@ export class Demo {
           : { type: 'text', text: m.type === 'text' ? m.text : '' };
         out = await run(this.shop, budget, `wa:${m.from}`, msg);
         await this.ctx.storage.put('spent', budget.spent);
+        await this.saveLog();
       } catch (err) {
         console.error('whatsapp message failed', m.id, err.message);
         out = { text: "I couldn't read that photo. Please send it again as a photo (not a document)." };
@@ -58,6 +67,27 @@ export class Demo {
     }
     return json(200, { ok: true });
   }
+}
+
+// What the owner follows up on: which pieces get tried and who tried them (last 4 characters only).
+export function ownerView(log) {
+  const byItem = {};
+  for (const e of log) if (e.status === 'success') byItem[e.title] = (byItem[e.title] ?? 0) + 1;
+  return {
+    total: log.filter((e) => e.status === 'success').length,
+    failed: log.filter((e) => e.status !== 'success').length,
+    byItem: Object.entries(byItem).map(([title, tries]) => ({ title, tries })).sort((a, b) => b.tries - a.tries),
+    recent: log.slice(-10).reverse().map((e) => ({
+      shopper: `${e.shopper.split(':')[0]} …${e.shopper.slice(-4)}`, title: e.title, status: e.status, at: e.at,
+    })),
+  };
+}
+
+function owner(req, env) {
+  // a real shop has phone numbers in the log: no OWNER_TOKEN, no view. The public demo has neither.
+  if (env.WA_TOKEN && !env.OWNER_TOKEN) return json(404, { error: 'not found' });
+  if (env.OWNER_TOKEN && new URL(req.url).searchParams.get('token') !== env.OWNER_TOKEN) return json(401, { error: 'token required' });
+  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/owner'));
 }
 
 async function webhook(req, env, ctx) {
@@ -84,6 +114,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === '/whatsapp') return webhook(req, env, ctx);
+    if (url.pathname === '/api/owner' && req.method === 'GET') return owner(req, env);
     if (url.pathname !== '/api/message') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json(404, { error: 'not found' });
     if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json(413, { error: 'photo too large' });

@@ -60,7 +60,9 @@ test('consent, photo, item number -> try-on with title, consent and AI label', a
   });
   assert.equal(out.imageUrl, 'https://cdn.example/r.jpg');
   assert.match(out.text, /AI-generated/);
-  assert.deepEqual(shop.log.at(-1), { shopper: '+5511', sku: 'D2', status: 'success' });
+  const { at, ...entry } = shop.log.at(-1);
+  assert.equal(typeof at, 'number');
+  assert.deepEqual(entry, { shopper: '+5511', sku: 'D2', title: 'Linen midi dress', status: 'success' });
 });
 
 test('engine failure is told to the shopper and logged, not swallowed', async () => {
@@ -72,7 +74,9 @@ test('engine failure is told to the shopper and logged, not swallowed', async ()
   const out = await shop.handle('+5511', { type: 'text', text: '1' });
   assert.equal(out.imageUrl, undefined);
   assert.match(out.text, /didn't work/i);
-  assert.deepEqual(shop.log.at(-1), { shopper: '+5511', sku: 'J1', status: 'failed', code: 'tryon_failed' });
+  const { at, ...entry } = shop.log.at(-1);
+  assert.equal(typeof at, 'number');
+  assert.deepEqual(entry, { shopper: '+5511', sku: 'J1', title: 'Cropped denim jacket', status: 'failed', code: 'tryon_failed' });
 });
 
 test('unknown item number re-sends the menu', async () => {

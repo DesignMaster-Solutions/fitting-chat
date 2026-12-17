@@ -28,13 +28,14 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 - [x] Web chat simulator for judges: `src/server.js` + `public/index.html`, same `handle()`, no phone needed. The key stays on the server and a try-on budget (`MAX_TRYONS`) caps paid calls; 3 tests in `test/server.test.js`. Run end to end on 15 Dec 2026 from a browser on another machine: consent, photo, pick, try-on back in the chat (`demo/simulator.png`).
 - [x] Public demo for judges: **https://fitting-chat.designmaster.workers.dev** (Cloudflare Worker + one Durable Object that keeps chat sessions and a stored try-on budget, `MAX_TRYONS=15`; key as a Worker secret). Tap **Sample** to send the AI-generated demo shopper instead of your own photo. `src/worker.js`, 2 tests in `test/worker.test.js`.
 - [x] WhatsApp Cloud API webhook on the same Worker (`/whatsapp`, `src/whatsapp.js`): GET verify handshake, `X-Hub-Signature-256` checked on the raw body (401 otherwise), photo pulled from the Graph media endpoint and handed to the same `handle()`, try-on sent back as an image with the AI caption. Meta's ~20 s try-on runs after the 200 (`waitUntil`), and a redelivered message id never pays for a second try-on. 6 tests in `test/whatsapp.test.js`, with the dedupe and signature checks each seen failing when removed. Turned on by the `WA_TOKEN`, `WA_APP_SECRET` and `WA_VERIFY_TOKEN` secrets of the shop's own Meta app; the public demo has none, so the route answers 404 there.
-- [ ] Owner panel: catalog upload and try-on to order log.
+- [x] Owner view: **https://fitting-chat.designmaster.workers.dev/owner.html** (link in the chat header). Try-ons done and failed, most tried pieces, and the latest shoppers to follow up, with only the last 4 characters of their id. Stored in the Durable Object (last 200), so it survives restarts. On a real WhatsApp shop it stays closed unless `OWNER_TOKEN` is set and passed as `?token=`. 2 tests in `test/worker.test.js`, both seen failing first.
+- [ ] Owner panel, next: catalog photo upload and marking which try-ons became orders.
 - [x] Demo video (1:42): **https://youtu.be/p68xGxmWPeY**. The before/after opens the video; the middle is a real run recorded on 16 Dec 2026 on a Redmi phone against the public demo (consent, Sample photo, pick 1, Clothsy try-on back in about 23 s). Source: `video/demo.json` + `video/raw.mp4`.
 
 ## Run
 
 ```sh
-npm test                                              # 17 tests, no API key needed
+npm test                                              # 19 tests, no API key needed
 CLOTHSY_API_KEY=... MAX_TRYONS=5 node src/server.js   # web chat simulator on :8080
 ```
 
