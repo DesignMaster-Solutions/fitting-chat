@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { Demo } from '../src/worker.js';
+import worker, { Demo, markOrder, ownerView } from '../src/worker.js';
 import { createShop } from '../src/flow.js';
 
 function storage() {
@@ -40,6 +40,49 @@ test('owner view counts try-ons per piece, survives eviction and masks the shopp
   assert.deepEqual(v.byItem, [{ title: 'Linen dress', tries: 1 }]);
   assert.equal(v.recent[0].shopper, 'web …3456');
   assert.ok(!JSON.stringify(v).includes('abcdef'), 'full shopper id never leaves the object');
+});
+
+test('only a successful try-on can be marked as an order', () => {
+  const log = [
+    { shopper: 'web:abcdef123456', title: 'Linen dress', status: 'success', at: 1 },
+    { shopper: 'web:abcdef123456', title: 'Linen dress', status: 'failed', at: 2 },
+  ];
+  const bad = markOrder(log, 2);
+  assert.equal(bad.error, 'only a successful try-on can become an order');
+  assert.equal(log[1].order, undefined, 'a refusal must not change the log');
+  const missing = markOrder(log, 9);
+  assert.equal(missing.error, 'try-on not found');
+  const good = markOrder(log, 1);
+  assert.equal(good.log[0].order, true);
+  assert.equal(good.log[1].order, undefined);
+  const view = ownerView(good.log);
+  assert.equal(view.orders, 1);
+  assert.equal(view.recent.find((e) => e.at === 1).order, true);
+});
+
+test('marking an order is stored and a wrong token is refused', async () => {
+  const ctx = { storage: storage() };
+  const env = { CLOTHSY_API_KEY: 'k', OWNER_TOKEN: 'right' };
+  env.DEMO = { idFromName: () => 'demo', get: () => ({ fetch: (req) => new Demo(ctx, env).fetch(req) }) };
+  const shop = createShop({
+    catalog: [{ sku: 'G1', title: 'Linen dress', imageUrl: 'https://x/d.jpg' }],
+    clothsy: { images: { upload: async () => ({ id: 'i' }) }, tryons: { run: async () => ({ resultUrl: 'https://r' }) } },
+  });
+  const a = new Demo(ctx, env); a.shop = shop;
+  for (const m of [{ text: 'yes' }, { image: btoa('x') }, { text: '1' }]) await a.fetch(post({ shopper: 'abcdef123456', ...m }));
+  const at = (await (await a.fetch(new Request('https://demo.example/owner'))).json()).recent[0].at;
+  const denied = await worker.fetch(new Request('https://demo.example/api/owner/order?token=nope', {
+    method: 'POST', body: JSON.stringify({ at }),
+  }), env, {});
+  assert.equal(denied.status, 401);
+  const saved = await worker.fetch(new Request('https://demo.example/api/owner/order?token=right', {
+    method: 'POST', body: JSON.stringify({ at }),
+  }), env, {});
+  assert.equal(saved.status, 200, await saved.text());
+  const again = new Demo(ctx, env);
+  const view = await (await again.fetch(new Request('https://demo.example/owner'))).json();
+  assert.equal(view.orders, 1);
+  assert.equal(view.recent[0].order, true);
 });
 
 test('owner view is closed on a real WhatsApp shop without OWNER_TOKEN', async () => {

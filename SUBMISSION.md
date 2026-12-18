@@ -54,7 +54,7 @@ One `handle()` function runs the whole conversation, and three front doors call 
 The try-on is the easy part to show and the hard part to place: the chat has to carry consent, a catalog without product pages, a 20 s wait and a failure the shopper can understand, or the result never reaches her.
 
 ### What's next for Fitting Chat
-The owner view already shows the most tried pieces and the shoppers to follow up (https://fitting-chat.designmaster.workers.dev/owner.html). Next: upload the catalog photos there and mark which try-ons turned into orders.
+The owner view already shows the most tried pieces and the shoppers to follow up (https://fitting-chat.designmaster.workers.dev/owner.html). A successful try-on can be marked as an order on that page; a failed one cannot. Still open: upload the catalog photos there.
 
 ### New project
 Started on 15 Dec 2026, inside the submission period (first commit in the repo history).

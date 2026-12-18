@@ -24,7 +24,9 @@ export class Demo {
       });
     }
     // the budget is stored, so an evicted object does not hand out a fresh set of paid try-ons
-    if (new URL(req.url).pathname === '/owner') return json(200, ownerView((await this.ctx.storage.get('log')) ?? []));
+    const path = new URL(req.url).pathname;
+    if (path === '/owner') return json(200, ownerView((await this.ctx.storage.get('log')) ?? []));
+    if (path === '/order' && req.method === 'POST') return this.recordOrder(req);
     const budget = { spent: (await this.ctx.storage.get('spent')) ?? 0, max: Number(this.env.MAX_TRYONS ?? 15) };
     let body;
     try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
@@ -37,6 +39,16 @@ export class Demo {
     } catch {
       return json(400, { error: 'request failed' });
     }
+  }
+
+  async recordOrder(req) {
+    let body;
+    try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
+    const log = (await this.ctx.storage.get('log')) ?? [];
+    const marked = markOrder(log, body?.at);
+    if (marked.error) return json(marked.error === 'try-on not found' ? 404 : 409, { error: marked.error });
+    await this.ctx.storage.put('log', marked.log);
+    return json(200, ownerView(marked.log));
   }
 
   // the shop keeps try-ons in memory; move them to storage so the owner view survives eviction
@@ -70,24 +82,49 @@ export class Demo {
 }
 
 // What the owner follows up on: which pieces get tried and who tried them (last 4 characters only).
+// `at` is the try-on timestamp already stored with the row. A failed try-on never becomes an order.
+export function markOrder(log, at) {
+  const i = log.findIndex((e) => e.at === at);
+  if (i < 0) return { error: 'try-on not found' };
+  if (log[i].status !== 'success') return { error: 'only a successful try-on can become an order' };
+  const next = log.slice();
+  next[i] = { ...log[i], order: true };
+  return { log: next };
+}
+
 export function ownerView(log) {
   const byItem = {};
   for (const e of log) if (e.status === 'success') byItem[e.title] = (byItem[e.title] ?? 0) + 1;
   return {
     total: log.filter((e) => e.status === 'success').length,
     failed: log.filter((e) => e.status !== 'success').length,
+    orders: log.filter((e) => e.order === true).length,
     byItem: Object.entries(byItem).map(([title, tries]) => ({ title, tries })).sort((a, b) => b.tries - a.tries),
     recent: log.slice(-10).reverse().map((e) => ({
       shopper: `${e.shopper.split(':')[0]} …${e.shopper.slice(-4)}`, title: e.title, status: e.status, at: e.at,
+      ...(e.order === true && { order: true }),
     })),
   };
 }
 
-function owner(req, env) {
+function ownerAllowed(req, env) {
   // a real shop has phone numbers in the log: no OWNER_TOKEN, no view. The public demo has neither.
   if (env.WA_TOKEN && !env.OWNER_TOKEN) return json(404, { error: 'not found' });
   if (env.OWNER_TOKEN && new URL(req.url).searchParams.get('token') !== env.OWNER_TOKEN) return json(401, { error: 'token required' });
-  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/owner'));
+  return null;
+}
+
+function owner(req, env) {
+  return ownerAllowed(req, env) ?? env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/owner'));
+}
+
+async function recordOrder(req, env) {
+  const denied = ownerAllowed(req, env);
+  if (denied) return denied;
+  const body = await req.text();
+  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/order', {
+    method: 'POST', body, headers: { 'content-type': 'application/json' },
+  }));
 }
 
 async function webhook(req, env, ctx) {
@@ -115,6 +152,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/whatsapp') return webhook(req, env, ctx);
     if (url.pathname === '/api/owner' && req.method === 'GET') return owner(req, env);
+    if (url.pathname === '/api/owner/order' && req.method === 'POST') return recordOrder(req, env);
     if (url.pathname !== '/api/message') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json(404, { error: 'not found' });
     if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json(413, { error: 'photo too large' });
