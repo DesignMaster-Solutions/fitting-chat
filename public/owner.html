@@ -20,6 +20,9 @@
   td { padding:6px 0; border-top:1px solid var(--line); }
   td:last-child { text-align:right; white-space:nowrap; color:#6d5f53; }
   button { font:inherit; background:transparent; color:var(--accent); border:0; padding:0; cursor:pointer; }
+  form label { display:block; margin:8px 0; }
+  input { font:inherit; width:100%; padding:8px; border:1px solid var(--line); background:#fff; }
+  button.submit { background:var(--accent); color:#fff; padding:8px 14px; }
   .failed { color:#a32020; }
   p.note { font-size:14px; color:#6d5f53; margin:0; }
 </style>
@@ -27,6 +30,16 @@
 <body>
 <main>
   <header><b>Owner view · Demo boutique</b><a href="/">Back to the chat</a></header>
+  <section>
+    <h2>Catalog</h2>
+    <p class="note">A photo of a piece you sell. The next shopper sees it in the numbered list. The demo dress stays.</p>
+    <form id="catalog">
+      <label>Piece name <input name="title" required maxlength="80" autocomplete="off"></label>
+      <label>Photo <input name="photo" type="file" accept="image/jpeg,image/png" required></label>
+      <button class="submit" type="submit">Add a piece</button>
+      <p class="note" id="catalog-msg"></p>
+    </form>
+  </section>
   <section>
     <h2>Try-ons in the chat</h2>
     <div class="hero" id="total">…</div>
@@ -43,6 +56,27 @@
   <section><p class="note">Each try-on is a shopper who already pictured herself in the piece: the owner answers her in the same chat with size and price. Shopper ids show only their last 4 characters.</p></section>
 </main>
 <script>
+document.getElementById('catalog').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = document.getElementById('catalog-msg');
+  const file = ev.target.photo.files[0];
+  if (!file) { msg.textContent = 'Choose a photo.'; return; }
+  if (file.size > 1500000) { msg.textContent = 'Photo is too large.'; return; }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const res = await fetch('/api/owner/catalog' + location.search, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title: ev.target.title.value, contentType: file.type, image: btoa(bin) }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    msg.textContent = body.error || 'Could not save.';
+    return;
+  }
+  msg.textContent = 'Saved. The next shopper can pick it.';
+  ev.target.reset();
+});
 const row = (a, b, cls = '') => { const tr = document.createElement('tr'); for (const v of [a, b]) { const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; tr.append(td); } return tr; };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 fetch('/api/owner' + location.search).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then((v) => {

@@ -7,7 +7,7 @@ account_id = "1ed921eb42c9296a7db12104be5455c9" # DesignMaster (designmaster.wor
 [assets]
 directory = "public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/whatsapp"]
+run_worker_first = ["/api/*", "/whatsapp", "/catalog/*"]
 
 [vars]
 MAX_TRYONS = "15"

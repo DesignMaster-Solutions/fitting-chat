@@ -53,5 +53,5 @@ export function createShop({ catalog, clothsy }) {
     }
   }
 
-  return { handle, log };
+  return { handle, log, catalog };
 }

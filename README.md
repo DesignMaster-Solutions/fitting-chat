@@ -30,13 +30,13 @@ The API key lives only on the server. Neither the chat client nor this repo ever
 - [x] WhatsApp Cloud API webhook on the same Worker (`/whatsapp`, `src/whatsapp.js`): GET verify handshake, `X-Hub-Signature-256` checked on the raw body (401 otherwise), photo pulled from the Graph media endpoint and handed to the same `handle()`, try-on sent back as an image with the AI caption. Meta's ~20 s try-on runs after the 200 (`waitUntil`), and a redelivered message id never pays for a second try-on. 6 tests in `test/whatsapp.test.js`, with the dedupe and signature checks each seen failing when removed. Turned on by the `WA_TOKEN`, `WA_APP_SECRET` and `WA_VERIFY_TOKEN` secrets of the shop's own Meta app; the public demo has none, so the route answers 404 there.
 - [x] Owner view: **https://fitting-chat.designmaster.workers.dev/owner.html** (link in the chat header). Try-ons done and failed, most tried pieces, and the latest shoppers to follow up, with only the last 4 characters of their id. Stored in the Durable Object (last 200), so it survives restarts. On a real WhatsApp shop it stays closed unless `OWNER_TOKEN` is set and passed as `?token=`. 2 tests in `test/worker.test.js`, both seen failing first.
 - [x] Owner marks which successful try-on became an order (`POST /api/owner/order`, same token as the view). A failed try-on stays unmarked. The count is on the owner page. 2 tests in `test/worker.test.js`.
-- [ ] Owner panel, still open: catalog photo upload.
+- [x] Owner adds a catalog photo (`POST /api/owner/catalog`, same token as the view). A jpeg or png with a title is stored and the next chat lists it; an empty title, a non-image or a wrong token does not change the catalog. The photo is public at `/catalog/<sku>` so Clothsy can fetch the garment. The demo dress stays. 3 tests in `test/worker.test.js`.
 - [x] Demo video (1:42): **https://youtu.be/p68xGxmWPeY**. The before/after opens the video; the middle is a real run recorded on 16 Dec 2026 on a Redmi phone against the public demo (consent, Sample photo, pick 1, Clothsy try-on back in about 23 s). Source: `video/demo.json` + `video/raw.mp4`.
 
 ## Run
 
 ```sh
-npm test                                              # 19 tests, no API key needed
+npm test                                              # 24 tests, no API key needed
 CLOTHSY_API_KEY=... MAX_TRYONS=5 node src/server.js   # web chat simulator on :8080
 ```
 

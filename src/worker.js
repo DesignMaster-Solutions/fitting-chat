@@ -7,7 +7,33 @@ import { reply, run } from './api.js';
 import { verifyHandshake, validSignature, incoming, createWhatsApp } from './whatsapp.js';
 
 const MAX_BODY = 8 * 1024 * 1024;
+const MAX_CATALOG_PHOTO = 1_500_000;
+const SIGNATURES = {
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+};
 const json = (code, body) => Response.json(body, { status: code });
+
+function decodeBase64(image) {
+  if (typeof image !== 'string' || image.length === 0) return null;
+  let bin;
+  try { bin = atob(image); } catch { return null; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+// A boutique catalog is photos, not a product page. A bad upload must not replace the pieces already stored.
+export function addCatalogPhoto(items, { title, contentType, image } = {}) {
+  const name = typeof title === 'string' ? title.trim() : '';
+  if (!name || name.length > 80) return { error: 'title required' };
+  const sig = SIGNATURES[contentType];
+  if (!sig) return { error: 'jpeg or png only' };
+  const bytes = decodeBase64(image);
+  if (!bytes || bytes.length === 0 || bytes.length > MAX_CATALOG_PHOTO) return { error: 'photo empty or too large' };
+  if (!sig.every((b, i) => bytes[i] === b)) return { error: 'jpeg or png only' };
+  return { items: [...items, { sku: `U${items.length + 1}`, title: name, contentType, image }] };
+}
 
 export class Demo {
   constructor(ctx, env) {
@@ -16,17 +42,14 @@ export class Demo {
   }
 
   async fetch(req) {
-    if (!this.shop) {
-      const garment = `${new URL(req.url).origin}/img/dress.jpg`;
-      this.shop = createShop({
-        catalog: [{ sku: 'G1', title: 'Terracotta linen midi dress', imageUrl: garment }],
-        clothsy: new Clothsy({ apiKey: this.env.CLOTHSY_API_KEY }),
-      });
-    }
-    // the budget is stored, so an evicted object does not hand out a fresh set of paid try-ons
-    const path = new URL(req.url).pathname;
+    const url = new URL(req.url);
+    const path = url.pathname;
     if (path === '/owner') return json(200, ownerView((await this.ctx.storage.get('log')) ?? []));
     if (path === '/order' && req.method === 'POST') return this.recordOrder(req);
+    if (path === '/catalog' && req.method === 'POST') return this.addCatalog(req, url.origin);
+    if (path.startsWith('/catalog/')) return this.catalogPhoto(path.slice('/catalog/'.length));
+    await this.ensureShop(url.origin);
+    // the budget is stored, so an evicted object does not hand out a fresh set of paid try-ons
     const budget = { spent: (await this.ctx.storage.get('spent')) ?? 0, max: Number(this.env.MAX_TRYONS ?? 15) };
     let body;
     try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
@@ -39,6 +62,38 @@ export class Demo {
     } catch {
       return json(400, { error: 'request failed' });
     }
+  }
+
+  async ensureShop(origin) {
+    if (this.shop) return;
+    const stored = (await this.ctx.storage.get('catalog')) ?? [];
+    const catalog = [
+      { sku: 'G1', title: 'Terracotta linen midi dress', imageUrl: `${origin}/img/dress.jpg` },
+      ...stored.map((item) => ({ sku: item.sku, title: item.title, imageUrl: `${origin}/catalog/${item.sku}` })),
+    ];
+    this.shop = createShop({ catalog, clothsy: new Clothsy({ apiKey: this.env.CLOTHSY_API_KEY }) });
+  }
+
+  async addCatalog(req, origin) {
+    let body;
+    try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
+    const stored = (await this.ctx.storage.get('catalog')) ?? [];
+    const added = addCatalogPhoto(stored, body);
+    if (added.error) return json(400, { error: added.error });
+    await this.ctx.storage.put('catalog', added.items);
+    const last = added.items.at(-1);
+    if (this.shop) this.shop.catalog.push({ sku: last.sku, title: last.title, imageUrl: `${origin}/catalog/${last.sku}` });
+    return json(200, { sku: last.sku, title: last.title, count: added.items.length });
+  }
+
+  async catalogPhoto(sku) {
+    if (!/^U\d+$/.test(sku)) return json(404, { error: 'not found' });
+    const items = (await this.ctx.storage.get('catalog')) ?? [];
+    const item = items.find((entry) => entry.sku === sku);
+    if (!item) return json(404, { error: 'not found' });
+    const bytes = decodeBase64(item.image);
+    if (!bytes) return json(500, { error: 'stored photo is unreadable' });
+    return new Response(bytes, { headers: { 'content-type': item.contentType, 'cache-control': 'public, max-age=3600' } });
   }
 
   async recordOrder(req) {
@@ -118,6 +173,21 @@ function owner(req, env) {
   return ownerAllowed(req, env) ?? env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/owner'));
 }
 
+async function saveCatalog(req, env) {
+  const denied = ownerAllowed(req, env);
+  if (denied) return denied;
+  const body = await req.text();
+  if (body.length > MAX_BODY) return json(413, { error: 'photo too large' });
+  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/catalog', {
+    method: 'POST', body, headers: { 'content-type': 'application/json' },
+  }));
+}
+
+function catalogFile(req, env) {
+  const sku = new URL(req.url).pathname.slice('/catalog/'.length);
+  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request(`https://do/catalog/${sku}`));
+}
+
 async function recordOrder(req, env) {
   const denied = ownerAllowed(req, env);
   if (denied) return denied;
@@ -153,6 +223,8 @@ export default {
     if (url.pathname === '/whatsapp') return webhook(req, env, ctx);
     if (url.pathname === '/api/owner' && req.method === 'GET') return owner(req, env);
     if (url.pathname === '/api/owner/order' && req.method === 'POST') return recordOrder(req, env);
+    if (url.pathname === '/api/owner/catalog' && req.method === 'POST') return saveCatalog(req, env);
+    if (url.pathname.startsWith('/catalog/')) return catalogFile(req, env);
     if (url.pathname !== '/api/message') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json(404, { error: 'not found' });
     if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return json(413, { error: 'photo too large' });

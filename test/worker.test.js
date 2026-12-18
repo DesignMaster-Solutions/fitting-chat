@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { Demo, markOrder, ownerView } from '../src/worker.js';
+import { readFile } from 'node:fs/promises';
+import worker, { Demo, addCatalogPhoto, markOrder, ownerView } from '../src/worker.js';
 import { createShop } from '../src/flow.js';
 
 function storage() {
@@ -83,6 +84,54 @@ test('marking an order is stored and a wrong token is refused', async () => {
   const view = await (await again.fetch(new Request('https://demo.example/owner'))).json();
   assert.equal(view.orders, 1);
   assert.equal(view.recent[0].order, true);
+});
+
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+
+test('a catalog photo needs a title and a real jpeg or png', () => {
+  const kept = [];
+  const empty = addCatalogPhoto(kept, { title: '  ', contentType: 'image/jpeg', image: jpeg });
+  assert.equal(empty.error, 'title required');
+  assert.equal(kept.length, 0);
+  const text = addCatalogPhoto(kept, { title: 'Navy shirt', contentType: 'image/jpeg', image: Buffer.from('not a photo').toString('base64') });
+  assert.equal(text.error, 'jpeg or png only');
+  assert.equal(kept.length, 0);
+  const added = addCatalogPhoto(kept, { title: ' Navy linen shirt ', contentType: 'image/jpeg', image: jpeg });
+  assert.equal(added.items.length, 1);
+  assert.equal(added.items[0].title, 'Navy linen shirt');
+  assert.equal(added.items[0].sku, 'U1');
+});
+
+test('the owner upload is what the next chat offers, and a bad upload leaves the catalog', async () => {
+  const ctx = { storage: storage() };
+  const env = { CLOTHSY_API_KEY: 'k', OWNER_TOKEN: 'right' };
+  env.DEMO = { idFromName: () => 'demo', get: () => ({ fetch: (req) => new Demo(ctx, env).fetch(req) }) };
+  const postCatalog = (token, body) => worker.fetch(new Request(`https://demo.example/api/owner/catalog?token=${token}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }), env, {});
+  const refused = await postCatalog('nope', { title: 'Navy linen shirt', contentType: 'image/jpeg', image: jpeg });
+  assert.equal(refused.status, 401);
+  assert.equal(await ctx.storage.get('catalog'), undefined);
+  const saved = await postCatalog('right', { title: 'Navy linen shirt', contentType: 'image/jpeg', image: jpeg });
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const bad = await postCatalog('right', { title: 'Broken', contentType: 'image/png', image: jpeg });
+  assert.equal(bad.status, 400);
+  assert.equal((await ctx.storage.get('catalog')).length, 1);
+  const photo = await worker.fetch(new Request('https://demo.example/catalog/U1'), env, {});
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get('content-type'), 'image/jpeg');
+  assert.equal(new Uint8Array(await photo.arrayBuffer())[0], 0xff);
+  const d = new Demo(ctx, env);
+  await d.fetch(post({ shopper: 's', text: 'hi' }));
+  const piece = d.shop.catalog.find((item) => item.title === 'Navy linen shirt');
+  assert.ok(piece, 'the chat catalog must include the uploaded piece');
+  assert.match(piece.imageUrl, /\/catalog\/U1$/);
+});
+
+test('owner page has the catalog upload', async () => {
+  const html = await readFile(new URL('../public/owner.html', import.meta.url), 'utf8');
+  assert.match(html, /Add a piece/);
+  assert.match(html, /\/api\/owner\/catalog/);
 });
 
 test('owner view is closed on a real WhatsApp shop without OWNER_TOKEN', async () => {
