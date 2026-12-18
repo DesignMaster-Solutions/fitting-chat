@@ -35,6 +35,13 @@ export function addCatalogPhoto(items, { title, contentType, image } = {}) {
   return { items: [...items, { sku: `U${items.length + 1}`, title: name, contentType, image }] };
 }
 
+export function removeCatalogPhoto(items, sku) {
+  if (typeof sku !== 'string' || !/^U\d+$/.test(sku)) return { error: 'unknown piece' };
+  const next = items.filter((item) => item.sku !== sku);
+  if (next.length === items.length) return { error: 'unknown piece' };
+  return { items: next };
+}
+
 export class Demo {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -47,6 +54,7 @@ export class Demo {
     if (path === '/owner') return json(200, ownerView((await this.ctx.storage.get('log')) ?? []));
     if (path === '/order' && req.method === 'POST') return this.recordOrder(req);
     if (path === '/catalog' && req.method === 'POST') return this.addCatalog(req, url.origin);
+    if (path === '/catalog/remove' && req.method === 'POST') return this.removeCatalog(req);
     if (path.startsWith('/catalog/')) return this.catalogPhoto(path.slice('/catalog/'.length));
     await this.ensureShop(url.origin);
     // the budget is stored, so an evicted object does not hand out a fresh set of paid try-ons
@@ -84,6 +92,20 @@ export class Demo {
     const last = added.items.at(-1);
     if (this.shop) this.shop.catalog.push({ sku: last.sku, title: last.title, imageUrl: `${origin}/catalog/${last.sku}` });
     return json(200, { sku: last.sku, title: last.title, count: added.items.length });
+  }
+
+  async removeCatalog(req) {
+    let body;
+    try { body = await req.json(); } catch { return json(400, { error: 'bad json' }); }
+    const stored = (await this.ctx.storage.get('catalog')) ?? [];
+    const removed = removeCatalogPhoto(stored, body?.sku);
+    if (removed.error) return json(404, { error: removed.error });
+    await this.ctx.storage.put('catalog', removed.items);
+    if (this.shop) {
+      const index = this.shop.catalog.findIndex((item) => item.sku === body.sku);
+      if (index >= 0) this.shop.catalog.splice(index, 1);
+    }
+    return json(200, { removed: body.sku, count: removed.items.length });
   }
 
   async catalogPhoto(sku) {
@@ -183,6 +205,15 @@ async function saveCatalog(req, env) {
   }));
 }
 
+async function dropCatalog(req, env) {
+  const denied = ownerAllowed(req, env);
+  if (denied) return denied;
+  const body = await req.text();
+  return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request('https://do/catalog/remove', {
+    method: 'POST', body, headers: { 'content-type': 'application/json' },
+  }));
+}
+
 function catalogFile(req, env) {
   const sku = new URL(req.url).pathname.slice('/catalog/'.length);
   return env.DEMO.get(env.DEMO.idFromName('demo')).fetch(new Request(`https://do/catalog/${sku}`));
@@ -224,6 +255,7 @@ export default {
     if (url.pathname === '/api/owner' && req.method === 'GET') return owner(req, env);
     if (url.pathname === '/api/owner/order' && req.method === 'POST') return recordOrder(req, env);
     if (url.pathname === '/api/owner/catalog' && req.method === 'POST') return saveCatalog(req, env);
+    if (url.pathname === '/api/owner/catalog/remove' && req.method === 'POST') return dropCatalog(req, env);
     if (url.pathname.startsWith('/catalog/')) return catalogFile(req, env);
     if (url.pathname !== '/api/message') return env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json(404, { error: 'not found' });

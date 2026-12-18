@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import worker, { Demo, addCatalogPhoto, markOrder, ownerView } from '../src/worker.js';
+import worker, { Demo, addCatalogPhoto, removeCatalogPhoto, markOrder, ownerView } from '../src/worker.js';
 import { createShop } from '../src/flow.js';
 
 function storage() {
@@ -126,6 +126,18 @@ test('the owner upload is what the next chat offers, and a bad upload leaves the
   const piece = d.shop.catalog.find((item) => item.title === 'Navy linen shirt');
   assert.ok(piece, 'the chat catalog must include the uploaded piece');
   assert.match(piece.imageUrl, /\/catalog\/U1$/);
+  const unknown = removeCatalogPhoto(await ctx.storage.get('catalog'), 'U9');
+  assert.equal(unknown.error, 'unknown piece');
+  const dropped = await worker.fetch(new Request('https://demo.example/api/owner/catalog/remove?token=right', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sku: 'U1' }),
+  }), env, {});
+  assert.equal(dropped.status, 200, await dropped.clone().text());
+  assert.equal((await ctx.storage.get('catalog')).length, 0);
+  const gone = await worker.fetch(new Request('https://demo.example/catalog/U1'), env, {});
+  assert.equal(gone.status, 404);
+  const after = new Demo(ctx, env);
+  await after.fetch(post({ shopper: 's2', text: 'hi' }));
+  assert.equal(after.shop.catalog.some((item) => item.title === 'Navy linen shirt'), false);
 });
 
 test('owner page has the catalog upload', async () => {
