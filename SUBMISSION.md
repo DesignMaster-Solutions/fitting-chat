@@ -48,16 +48,18 @@ One `handle()` function runs the whole conversation, and three front doors call 
 
 ### Accomplishments that we're proud of
 - 3 of 3 real Clothsy try-ons succeeded, 17.3 to 19.0 s from picking a number to the photo coming back (`node scripts/measure.mjs`, rows in `demo/measurements.jsonl`). A run recorded on a real phone against the public demo came back in about 23 s.
-- 19 automated tests, no API key needed; the WhatsApp signature check and the dedupe were each seen failing when removed.
+- 24 automated tests, no API key needed; the WhatsApp signature check and the dedupe were each seen failing when removed.
 
 ### What we learned
 The try-on is the easy part to show and the hard part to place: the chat has to carry consent, a catalog without product pages, a 20 s wait and a failure the shopper can understand, or the result never reaches her.
 
 ### What's next for Fitting Chat
-The owner view already shows the most tried pieces and the shoppers to follow up (https://fitting-chat.designmaster.workers.dev/owner.html). A successful try-on can be marked as an order on that page; a failed one cannot. Still open: upload the catalog photos there.
+The owner page (https://fitting-chat.designmaster.workers.dev/owner) already shows the most tried pieces and the shoppers to follow up. From the same page the owner adds a catalog photo with a title, and the next chat offers that piece for try-on; she can remove it, and she can mark a successful try-on as an order (a failed one cannot be marked). Next: one real boutique on its own WhatsApp number, to measure how many try-ons turn into orders.
 
 ### New project
 Started on 15 Dec 2026, inside the submission period (first commit in the repo history).
 
 ### People's images
 The demo shopper is a fictional, AI-generated adult and the dress is an AI-generated product photo. No real people, minors or public figures appear in the demo or the video.
+
+- Fórum do evento (R1205): aba Discussions de volta em 19/12/2026 00:2x; formulário preenchido no MiniPC, parado no reCAPTCHA de imagens (lembrete 55D117DB). Post não feito.
