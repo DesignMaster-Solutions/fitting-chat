@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShop } from '../src/flow.js';
+import { run } from '../src/api.js';
 
 const catalog = [
   { sku: 'J1', title: 'Cropped denim jacket', imageUrl: 'https://shop.example/j1.jpg' },
@@ -95,4 +96,19 @@ test('catalog item uploaded to Clothsy is sent by imageId, not url', async () =>
   await shop.handle('+5513', { type: 'text', text: '1' });
   const run = api.calls.find(([k]) => k === 'run')[1];
   assert.deepEqual(run.garment, { imageId: 'img_g' });
+});
+
+test('engine outage: the recorded example is shown and never passed off as the shopper', async () => {
+  const withExample = [{ ...catalog[0], exampleUrl: 'https://shop.example/recorded.jpg' }];
+  const shop = createShop({ catalog: withExample, clothsy: fakeClothsy({ fail: true }) });
+  const budget = { spent: 0, max: 1 };
+  for (const msg of [{ type: 'text', text: 'yes' }, photo]) await run(shop, budget, '+5511', msg);
+  for (let i = 0; i < 3; i++) {
+    const out = await run(shop, budget, '+5511', { type: 'text', text: '1' });
+    assert.equal(out.imageUrl, 'https://shop.example/recorded.jpg');
+    assert.match(out.text, /didn't work/i);
+    assert.match(out.text, /recorded earlier.*not your photo/i);
+    assert.equal(out.failed, undefined);
+    assert.equal(budget.spent, 0, 'a failed try-on is refunded by Clothsy, so it must not use up the demo');
+  }
 });

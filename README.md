@@ -16,7 +16,7 @@ Clothsy already ships a Shopify app and a WooCommerce plugin: if the shop has a 
 2. Before any photo is accepted, the bot asks for a YES: she is 18 or older and agrees that her photo is processed by an AI try-on service. A photo sent before that YES is dropped, never uploaded.
 3. She sends a full-body photo. The server uploads it with `images.upload` and replies with the numbered catalog.
 4. She replies with a number. The server calls `tryons.run` with the photo id, the garment URL, the **product title** (the docs say the title improves placement) and `consent: true`.
-5. The result comes back in the chat, labelled as an AI-generated preview. A failed try-on is told to the shopper (Clothsy refunds the credit) and logged for the owner. It is never swallowed.
+5. The result comes back in the chat, labelled as an AI-generated preview. A failed try-on is told to the shopper (Clothsy refunds the credit, and the demo budget is given back too) and logged for the owner. It is never swallowed. While the try-on service is down, the public demo shows a result recorded earlier with the sample shopper, labelled as such.
 
 The API key lives only on the server. Neither the chat client nor this repo ever sees it.
 

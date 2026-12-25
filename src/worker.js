@@ -76,7 +76,7 @@ export class Demo {
     if (this.shop) return;
     const stored = (await this.ctx.storage.get('catalog')) ?? [];
     const catalog = [
-      { sku: 'G1', title: 'Terracotta linen midi dress', imageUrl: `${origin}/img/dress.jpg` },
+      { sku: 'G1', title: 'Terracotta linen midi dress', imageUrl: `${origin}/img/dress.jpg`, exampleUrl: `${origin}/img/recorded-result.jpg` },
       ...stored.map((item) => ({ sku: item.sku, title: item.title, imageUrl: `${origin}/catalog/${item.sku}` })),
     ];
     this.shop = createShop({ catalog, clothsy: new Clothsy({ apiKey: this.env.CLOTHSY_API_KEY }) });

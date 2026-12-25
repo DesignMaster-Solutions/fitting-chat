@@ -1,6 +1,6 @@
 # Devpost submission: Fitting Chat (HackTheFashion Global'26)
 
-SUBMITTED 17 Dec 2026: https://devpost.com/software/fitting-chat (editable until 31 Dec 2026 23:45 UTC).
+SUBMITTED 17 Dec 2026: https://devpost.com/software/fitting-chat (deadline extended by the organizers: editable until 21 Jan 2027 23:45 UTC; judging 22-29 Jan, winners 31 Jan).
 
 Field by field, ready to paste. Rules: https://hackthefashion-global-26.devpost.com/rules
 Required materials (rules, "Required materials"): repo URL, text description, screenshots, a 1 to 3 minute public video, testing access. Each one is mapped below.
@@ -63,3 +63,4 @@ Started on 15 Dec 2026, inside the submission period (first commit in the repo h
 The demo shopper is a fictional, AI-generated adult and the dress is an AI-generated product photo. No real people, minors or public figures appear in the demo or the video.
 
 - Fórum do evento (R1205): aba Discussions de volta em 19/12/2026 00:2x; formulário preenchido no MiniPC, parado no reCAPTCHA de imagens (lembrete 55D117DB). Post não feito.
+- 21/12 10:0x: tópico de feedback publicado (reCAPTCHA passou sem desafio): https://hackthefashion-global-26.devpost.com/forum_topics/46275-feedback-wanted-clothsy-try-on-inside-a-shop-s-whatsapp-chat-public-demo-no-sign-up

@@ -20,5 +20,7 @@ export async function run(shop, budget, shopper, msg) {
     if (budget.spent >= budget.max) return { text: 'This public demo budget of try-ons is used up. The recorded results are in the README and the video.' };
     budget.spent++;
   }
-  return shop.handle(shopper, msg);
+  const { failed, ...out } = await shop.handle(shopper, msg);
+  if (failed) budget.spent--; // Clothsy refunds failed try-ons; an outage must not use up the demo
+  return out;
 }

@@ -49,7 +49,9 @@ export function createShop({ catalog, clothsy }) {
       };
     } catch (err) {
       log.push({ shopper, sku: item.sku, title: item.title, status: 'failed', code: err.code ?? 'unknown', at: Date.now() });
-      return { text: "That try-on didn't work this time (no credit was used). Reply with the number again or pick another piece." };
+      const text = "That try-on didn't work this time (no credit was used). Reply with the number again or pick another piece.";
+      if (!item.exampleUrl) return { failed: true, text };
+      return { failed: true, imageUrl: item.exampleUrl, text: `${text} Meanwhile, this is a result recorded earlier with our AI-generated sample shopper, not your photo.` };
     }
   }
 
